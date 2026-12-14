@@ -3,6 +3,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import userRouter from "./routes/user.route.js";
 import { errorHandler } from "./middlewares/errorHandler.middleware.js";
+import toolRouter from "./routes/tool.route.js"
 
 const app = express();
 app.use(cors({ origin: process.env.CORS_ORIGIN, credentials: true }));
@@ -17,6 +18,7 @@ app.get("/api/v1/health", (_req, res) => {
 // routes go here in later steps
 
 app.use("/api/v1/users", userRouter);
+app.use("/api/v1/tools", toolRouter);
 
 app.use(errorHandler); // always last
 export { app };
