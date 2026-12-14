@@ -89,7 +89,7 @@ tollgate/
 **Prerequisites:** Node.js 18+, a MongoDB Atlas (or local) database, a Gemini API key.
 
 ```bash
-git clone https://github.com/<your-username>/tollgate.git
+git clone https://github.com/Dhruvsaxena673/tollgate.git
 cd tollgate/backend
 npm install
 ```
@@ -165,8 +165,8 @@ Example policy:
 ## Author
 
 **Dhruv Saxena**
-[GitHub](https://github.com/<your-username>) · [LinkedIn](https://linkedin.com/in/<your-handle>)
+[GitHub](https://github.com/Dhruvsaxena673) · [LinkedIn](https://linkedin.com/in/dhruv-saxena-246673394/)
 
 ## License
 
-MIT (add a `LICENSE` file before publishing).
+This project is licensed under the [MIT License](LICENSE).
