@@ -1,5 +1,5 @@
 import { GoogleGenAI, Content } from "@google/genai";
-import { LLMProvider, LLMToolDeclaration, LLMTurn, ToolResult } from "./types";
+import { LLMProvider, LLMToolDeclaration, LLMTurn, ToolResult } from "./types.js";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

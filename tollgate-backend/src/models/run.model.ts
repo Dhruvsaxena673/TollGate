@@ -1,4 +1,5 @@
 import { Schema, model, Types } from "mongoose";
+import { PendingState } from "../services/llm/types.js";
 
 export const RUN_STATUS = ["running", "waiting_approval", "completed", "failed"] as const;
 
@@ -10,6 +11,8 @@ export interface IRun {
   toolCallCount: number;
   maxToolCalls: number; 
   finalAnswer?: string;
+  history: unknown[];
+  pending: PendingState | null;
 }
 
 const runSchema = new Schema<IRun>(
@@ -21,6 +24,8 @@ const runSchema = new Schema<IRun>(
     toolCallCount: { type: Number, default: 0 },
     maxToolCalls: { type: Number, default: 10 },
     finalAnswer: { type: String },
+    history: { type: [Schema.Types.Mixed], default: [] },
+    pending: { type: Schema.Types.Mixed, default: null },
   },
   { timestamps: true }
 );
