@@ -7,6 +7,7 @@ import toolRouter from "./routes/tool.route.js"
 import agentRouter from "./routes/agent.route.js"
 import policyRouter from "./routes/policy.route.js"
 import runRouter from "./routes/run.route.js"
+import approvalRouter from "./routes/approval.route.js"
 
 const app = express();
 app.use(cors({ origin: process.env.CORS_ORIGIN, credentials: true }));
@@ -25,6 +26,7 @@ app.use("/api/v1/tools", toolRouter);
 app.use("/api/v1/agents", agentRouter);
 app.use("/api/v1/policies",policyRouter);
 app.use("/api/v1/runs", runRouter);
+app.use("/api/v1/approvals", approvalRouter);
 
 app.use(errorHandler); // always last
 export { app };

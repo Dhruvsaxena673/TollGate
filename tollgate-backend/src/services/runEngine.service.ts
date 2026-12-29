@@ -9,9 +9,18 @@ import { getLLM } from "./llm/index.js";
 import { LLMToolCall, PendingState, ToolResult } from "./llm/types.js";
 import { toolRegistry, toJsonSchema } from "../tools/registry.js";
 import { ApiError } from "../utils/ApiError.js";
+import { Approval } from "../models/approval.model.js";
+import { hashPayload } from "../utils/hash.js";
 
 type RunDoc = HydratedDocument<IRun>;
 type ToolDoc = HydratedDocument<ITool>;
+
+interface NeedsApproval {
+  needsApproval: true;
+  args: Record<string, unknown>;
+  reason: string;
+  policyName?: string;
+}
 
 const RULES =
   "\n\nUse only the provided tools. If a tool call is denied, do not retry it: explain the situation to the user instead.";
@@ -82,7 +91,7 @@ const handleCall = async (
   run: RunDoc,
   call: LLMToolCall,
   tools: ToolDoc[]
-): Promise<ToolResult | "needs_approval"> => {
+): Promise<ToolResult | NeedsApproval> => {
   const toolDoc = tools.find((t) => t.name === call.name);
   const def = toolRegistry[call.name];
 
@@ -111,7 +120,13 @@ const handleCall = async (
   if (gate.decision === "deny") {
     return { name: call.name, response: { error: `Denied by Tollgate: ${gate.reason}` } };
   }
-  if (gate.decision === "needs_approval") return "needs_approval";
+  if (gate.decision === "needs_approval") 
+    return {
+    needsApproval: true,
+    args,
+    reason: gate.reason,
+    policyName: gate.policyName,
+  };
   return executeTool(run, call.name, args);
 };
 
@@ -124,10 +139,27 @@ const processPending = async (run: RunDoc, tools: ToolDoc[]): Promise<"paused" |
     await logEvent(run._id, "tool_requested", { tool: call.name, args: call.args });
 
     const outcome = await handleCall(run, call, tools);
-    if (outcome === "needs_approval") {
-      run.status = "waiting_approval"; // call stays at pending.calls[0]
-      await run.save();
-      return "paused";
+      if ("needsApproval" in outcome) {
+        const ttlMs = Number(process.env.APPROVAL_TTL_MINUTES || 30) * 60_000;
+        const approval = await Approval.create({
+          run: run._id,
+          tool: call.name,
+          args: outcome.args,
+          payloadHash: hashPayload(call.name, outcome.args),
+          reason: outcome.reason,
+          policyName: outcome.policyName,
+          expiresAt: new Date(Date.now() + ttlMs),
+        });
+        await logEvent(run._id, "approval_created", {
+          approvalId: approval._id,
+          tool: call.name,
+          args: outcome.args,
+          reason: outcome.reason,
+          expiresAt: approval.expiresAt,
+        });
+        run.status = "waiting_approval"; // call stays at pending.calls[0]
+        await run.save();
+        return "paused";
     }
     await completePendingCall(run, outcome);
   }
