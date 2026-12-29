@@ -5,7 +5,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
 export const verifyJWT = asyncHandler(async (req, _res, next) => {
-  const token = req.cookies?.accessToken || req.header("Authorization")?.replace("Bearer ", "");
+  const token = req.header("Authorization")?.replace("Bearer ", "") || req.cookies?.accessToken;
   if (!token) throw new ApiError(401, "Unauthorized request");
 
   let decoded: JwtPayload;
