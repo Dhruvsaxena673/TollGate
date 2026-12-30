@@ -32,11 +32,14 @@ const generateTokens = async (userId: string) => {
 export const registerUser = asyncHandler(async (req, res) => {
   const { fullName, email, password } = parseOrThrow(registerSchema, req.body);
 
+  if ((await User.countDocuments()) > 0) {
+    throw new ApiError(403, "Registration is closed. Ask an admin to create your account");
+  }
+
   if (await User.findOne({ email })) throw new ApiError(409, "Email already registered");
 
-  // first user ever becomes admin, everyone after is a reviewer
-  const role = (await User.countDocuments()) === 0 ? "admin" : "reviewer";
-  const user = await User.create({ fullName, email, password, role });
+  // first user automatically becomes admin
+  const user = await User.create({ fullName, email, password, role: "admin" });
 
   const { accessToken, refreshToken } = await generateTokens(user._id.toString());
   const created = await User.findById(user._id).select("-password -refreshToken");
@@ -44,6 +47,22 @@ export const registerUser = asyncHandler(async (req, res) => {
   .cookie("accessToken", accessToken, cookieOptions)
   .cookie("refreshToken", refreshToken, cookieOptions)
   .json(new ApiResponse(201, { user: created }, "User registered"));
+});
+const createUserSchema = registerSchema.extend({
+  role: z.enum(["admin", "reviewer"]).default("reviewer"),
+});
+
+export const createUserByAdmin = asyncHandler(async (req, res) => {
+  const data = parseOrThrow(createUserSchema, req.body);
+  if (await User.findOne({ email: data.email })) throw new ApiError(409, "Email already registered");
+  const user = await User.create(data);
+  const created = await User.findById(user._id).select("-password -refreshToken");
+  res.status(201).json(new ApiResponse(201, created, "User created"));
+});
+
+export const getUsers = asyncHandler(async (_req, res) => {
+  const users = await User.find().select("-password -refreshToken").sort({ createdAt: -1 });
+  res.status(200).json(new ApiResponse(200, users, "Users fetched"));
 });
 
 export const loginUser = asyncHandler(async (req, res) => {
