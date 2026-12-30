@@ -1,11 +1,11 @@
 import { Types } from "mongoose";
-import { Event, IEvent } from "../models/event.model";
+import { Event, IEvent } from "../models/event.model.js";
+import { maskDeep } from "../utils/mask.js";
 
 export const logEvent = async (
   runId: Types.ObjectId | string,
   type: IEvent["type"],
   payload: Record<string, unknown> = {}
 ) => {
-  // later: sensitive-data masking will run on `payload` right here
-  return Event.create({ run: runId, type, payload });
+  return Event.create({ run: runId, type, payload: maskDeep(payload) as Record<string, unknown> });
 };
