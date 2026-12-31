@@ -11,7 +11,7 @@ export const startApprovalExpiryJob = () => {
           const approval = await Approval.findOneAndUpdate(
             { _id: d._id, status: "pending" },
             { status: "expired" },
-            { new: true }
+            { returnDocument: "after" }
           );
           if (approval) await settleApproval(approval, "expired");
         } catch (e) {

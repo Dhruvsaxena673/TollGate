@@ -55,7 +55,7 @@ export const updateAgent = asyncHandler(async (req, res) => {
   const id = checkId(req.params.id);
   const data = parseOrThrow(updateAgentSchema, req.body);
   if (data.allowedTools) await checkToolsExist(data.allowedTools);
-  const agent = await Agent.findByIdAndUpdate(id, data, { new: true });
+  const agent = await Agent.findByIdAndUpdate(id, data, { returnDocument: "after" });
   if (!agent) throw new ApiError(404, "Agent not found");
   res.status(200).json(new ApiResponse(200, agent, "Agent updated"));
 });

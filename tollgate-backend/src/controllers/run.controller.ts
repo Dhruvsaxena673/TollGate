@@ -7,6 +7,8 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { parseOrThrow } from "../utils/parseOrThrow.js";
+import { startSSE } from "../utils/sse.js";
+import { bus, BusEvent } from "../services/eventBus.js";
 
 const createRunSchema = z.object({
   agentId: z.string(),
@@ -42,4 +44,18 @@ export const getRunById = asyncHandler(async (req, res) => {
   if (!run) throw new ApiError(404, "Run not found");
   const events = await Event.find({ run: run._id }).sort({ createdAt: 1 });
   res.status(200).json(new ApiResponse(200, { run, events }, "Run fetched"));
+});
+
+export const streamRun = asyncHandler(async (req, res) => {
+  const id = req.params.id;
+  if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid id");
+  if (!(await Run.exists({ _id: id }))) throw new ApiError(404, "Run not found");
+
+  startSSE(req, res, (send) => {
+    const handler = (e: BusEvent) => {
+      if (String(e.run) === id) send(e);
+    };
+    bus.on("event", handler);
+    return () => bus.off("event", handler);
+  });
 });

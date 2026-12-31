@@ -6,6 +6,8 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { parseOrThrow } from "../utils/parseOrThrow.js";
+import { startSSE } from "../utils/sse.js";
+import { bus, BusEvent } from "../services/eventBus.js";
 
 const noteSchema = z.object({ note: z.string().max(300).optional() });
 
@@ -30,3 +32,13 @@ const makeResolver = (action: "approved" | "rejected") =>
 
 export const approve = makeResolver("approved");
 export const reject = makeResolver("rejected");
+
+export const streamApprovals = asyncHandler(async (req, res) => {
+  startSSE(req, res, (send) => {
+    const handler = (e: BusEvent) => {
+      if (e.type === "approval_created" || e.type === "approval_resolved") send(e);
+    };
+    bus.on("event", handler);
+    return () => bus.off("event", handler);
+  });
+});

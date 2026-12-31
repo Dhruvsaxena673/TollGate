@@ -61,7 +61,7 @@ export const resolveApproval = async (
   const approval = await Approval.findOneAndUpdate(
     { _id: id, status: "pending", expiresAt: { $gt: new Date() } },
     { status: action, reviewedBy: reviewer, reviewedAt: new Date(), ...(note && { note }) },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!approval) throw new ApiError(409, "Approval is not pending (already resolved or expired)");
   await settleApproval(approval, action, note);

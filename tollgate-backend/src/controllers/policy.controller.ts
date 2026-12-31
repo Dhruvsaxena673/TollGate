@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { z } from "zod";
 import { Policy, OPERATORS, DECISIONS } from "../models/policy.model.js";
 import { Tool } from "../models/tool.model.js";
-import { ApiError } from "../utils/ApiError";
+import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { parseOrThrow } from "../utils/parseOrThrow.js";
@@ -28,8 +28,11 @@ const createPolicySchema = policyFields.extend({
 
 const updatePolicySchema = policyFields.partial();
 
-const checkId = (id: string) => {
-  if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid id");
+const checkId = (id: string | string[]): string => {
+  if (typeof id !== "string" || !mongoose.isValidObjectId(id)) {
+    throw new ApiError(400, "Invalid id");
+  }
+  return id;
 };
 const checkToolExists = async (id: string) => {
   checkId(id);
@@ -49,17 +52,17 @@ export const getPolicies = asyncHandler(async (_req, res) => {
 });
 
 export const updatePolicy = asyncHandler(async (req, res) => {
-  checkId(req.params.id);
+  const id = checkId(req.params.id);
   const data = parseOrThrow(updatePolicySchema, req.body);
   if (data.tool) await checkToolExists(data.tool);
-  const policy = await Policy.findByIdAndUpdate(req.params.id, data, { new: true });
+  const policy = await Policy.findByIdAndUpdate(id, data, { returnDocument: "after" });
   if (!policy) throw new ApiError(404, "Policy not found");
   res.status(200).json(new ApiResponse(200, policy, "Policy updated"));
 });
 
 export const deletePolicy = asyncHandler(async (req, res) => {
-  checkId(req.params.id);
-  const policy = await Policy.findByIdAndDelete(req.params.id);
+  const id = checkId(req.params.id);
+  const policy = await Policy.findByIdAndDelete(id);
   if (!policy) throw new ApiError(404, "Policy not found");
   res.status(200).json(new ApiResponse(200, {}, "Policy deleted"));
 });

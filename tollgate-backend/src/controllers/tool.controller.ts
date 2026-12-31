@@ -36,7 +36,7 @@ export const getTools = asyncHandler(async (_req, res) => {
 export const updateTool = asyncHandler(async (req, res) => {
   const id = checkId(req.params.id);
   const data = parseOrThrow(updateToolSchema, req.body);
-  const tool = await Tool.findByIdAndUpdate(id, data, { new: true });
+  const tool = await Tool.findByIdAndUpdate(id, data, { returnDocument: "after" });
   if (!tool) throw new ApiError(404, "Tool not found");
   res.status(200).json(new ApiResponse(200, tool, "Tool updated"));
 });
