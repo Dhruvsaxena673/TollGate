@@ -7,23 +7,26 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { parseOrThrow } from "../utils/parseOrThrow.js";
 
-const createPolicySchema = z.object({
+const policyFields = z.object({
   name: z.string().min(2),
   tool: z.string(),
-  conditions: z
-    .array(
-      z.object({
-        field: z.string().min(1),
-        operator: z.enum(OPERATORS),
-        value: z.union([z.string(), z.number(), z.boolean()]),
-      })
-    )
-    .default([]),
+  conditions: z.array(
+    z.object({
+      field: z.string().min(1),
+      operator: z.enum(OPERATORS),
+      value: z.union([z.string(), z.number(), z.boolean()]),
+    })
+  ),
   decision: z.enum(DECISIONS),
   priority: z.number().int().min(1).optional(),
   isActive: z.boolean().optional(),
 });
-const updatePolicySchema = createPolicySchema.partial();
+
+const createPolicySchema = policyFields.extend({
+  conditions: policyFields.shape.conditions.default([]),
+});
+
+const updatePolicySchema = policyFields.partial();
 
 const checkId = (id: string) => {
   if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid id");

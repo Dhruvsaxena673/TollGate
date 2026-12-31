@@ -7,13 +7,18 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { parseOrThrow } from "../utils/parseOrThrow.js";
 
-const createAgentSchema = z.object({
+const agentFields = z.object({
   name: z.string().min(2),
   instructions: z.string().min(10),
-  allowedTools: z.array(z.string()).default([]),
+  allowedTools: z.array(z.string()),
   isActive: z.boolean().optional(),
 });
-const updateAgentSchema = createAgentSchema.partial();
+
+const createAgentSchema = agentFields.extend({
+  allowedTools: z.array(z.string()).default([]),
+});
+
+const updateAgentSchema = agentFields.partial();
 
 const checkId = (id: string | string[]) => {
   const value = Array.isArray(id) ? id[0] : id;

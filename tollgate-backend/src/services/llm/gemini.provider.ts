@@ -1,11 +1,11 @@
-import { GoogleGenAI, Content } from "@google/genai";
+import { GoogleGenAI, Content, ThinkingLevel } from "@google/genai";
 import { LLMProvider, LLMToolDeclaration, LLMTurn, ToolResult } from "./types.js";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export class GeminiProvider implements LLMProvider {
   private ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  private model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  private model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
   initHistory(task: string): unknown[] {
     return [{ role: "user", parts: [{ text: task }] }];
@@ -24,7 +24,7 @@ export class GeminiProvider implements LLMProvider {
           contents: input.history as Content[],
           config: {
             systemInstruction: input.systemInstruction,
-            temperature: 0,
+             thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM, },
             ...(input.tools.length > 0 && { tools: [{ functionDeclarations: input.tools }] }),
           },
         });
@@ -41,6 +41,12 @@ export class GeminiProvider implements LLMProvider {
           name: c.name ?? "",
           args: (c.args ?? {}) as Record<string, unknown>,
         }));
+
+        const finishReason = response.candidates?.[0]?.finishReason;
+        
+        if (!text && toolCalls.length === 0) {
+          throw new Error(`Empty model reply (finishReason: ${finishReason})`);
+        }
 
         return { text, toolCalls, raw: content };
       } catch (err) {
