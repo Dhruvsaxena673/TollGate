@@ -6,6 +6,6 @@ export default defineConfig({
   plugins: [react(), tailwindcss()], // tailwindcss() added
   server: {
     port: 5173,
-    proxy: { "/api": "http://localhost:8000" }, // added: dev calls go through here, so no CORS or cookie trouble
+    proxy: { "/api": "http://localhost:9000" }, // added: dev calls go through here, so no CORS or cookie trouble
   },
 });

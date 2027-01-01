@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, createElement, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "../lib/api.js";
 import type { User } from "../types.js";
@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
-  return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>;
+  return createElement(AuthContext.Provider, { value: { user, loading, login, logout } }, children);
 }
 
 export const useAuth = () => {
