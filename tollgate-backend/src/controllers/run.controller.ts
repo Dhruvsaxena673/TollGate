@@ -32,7 +32,7 @@ export const getRuns = asyncHandler(async (req, res) => {
     filter.agent = req.query.agent;
   }
   const [runs, total] = await Promise.all([
-    Run.find(filter).select("-history -pending").sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+    Run.find(filter).select("-history -pending").populate("agent", "name").sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
     Run.countDocuments(filter),
   ]);
   res.status(200).json(new ApiResponse(200, { runs, total, page, pages: Math.ceil(total / limit) }, "Runs fetched"));
@@ -40,7 +40,7 @@ export const getRuns = asyncHandler(async (req, res) => {
 
 export const getRunById = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) throw new ApiError(400, "Invalid id");
-  const run = await Run.findById(req.params.id).select("-history");
+  const run = await Run.findById(req.params.id).select("-history").populate("agent", "name");
   if (!run) throw new ApiError(404, "Run not found");
   const events = await Event.find({ run: run._id }).sort({ createdAt: 1 });
   res.status(200).json(new ApiResponse(200, { run, events }, "Run fetched"));

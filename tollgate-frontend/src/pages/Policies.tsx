@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FormEvent} from "react";
+import type { FormEvent } from "react";
 import { api, errorMessage } from "../lib/api.js";
 import { useApi } from "../hooks/useApi.js";
 import type { Policy, Tool, Operator, Decision } from "../types.js";
